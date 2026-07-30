@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Teaboy — Order Queue</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12302B;
+    --bg-2:#183B34;
+    --card:#1D453D;
+    --ink:#F3EEDD;
+    --ink-dim:rgba(243,238,221,0.6);
+    --gold:#D9AE4E;
+    --good:#4FAE7E;
+    --line:rgba(243,238,221,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+  }
+  header{
+    padding:20px 18px 16px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    border-bottom:1px solid var(--line);
+    position:sticky;
+    top:0;
+    background:var(--bg);
+    z-index:5;
+  }
+  header h1{
+    font-family:'Fraunces', serif;
+    font-size:22px;
+    margin:0;
+  }
+  .live-dot{
+    display:inline-block;
+    width:8px; height:8px;
+    border-radius:50%;
+    background:var(--good);
+    margin-right:6px;
+    box-shadow:0 0 0 0 rgba(79,174,126,0.6);
+    animation:pulse 2s infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(79,174,126,0.5);}
+    70%{box-shadow:0 0 0 8px rgba(79,174,126,0);}
+    100%{box-shadow:0 0 0 0 rgba(79,174,126,0);}
+  }
+  .status-pill{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-dim);
+  }
+  .tabs{
+    display:flex;
+    gap:6px;
+    padding:14px 16px 0;
+  }
+  .tab{
+    font-family:'JetBrains Mono', monospace;
+    font-size:12px;
+    padding:8px 14px;
+    border-radius:100px;
+    border:1px solid var(--line);
+    color:var(--ink-dim);
+    cursor:pointer;
+    background:transparent;
+  }
+  .tab.active{
+    background:var(--gold);
+    border-color:var(--gold);
+    color:var(--bg);
+    font-weight:700;
+  }
+  main{
+    max-width:900px;
+    margin:0 auto;
+    padding:16px;
+    display:grid;
+    grid-template-columns:1fr;
+    gap:12px;
+  }
+  @media(min-width:700px){
+    main{grid-template-columns:1fr 1fr;}
+  }
+  .order-card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px 18px;
+    animation:slideIn .25s ease;
+  }
+  @keyframes slideIn{
+    from{opacity:0; transform:translateY(6px);}
+    to{opacity:1; transform:translateY(0);}
+  }
+  .order-top{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:10px;
+  }
+  .desk-num{
+    font-family:'Fraunces', serif;
+    font-size:19px;
+    font-weight:700;
+  }
+  .order-id{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--ink-dim);
+  }
+  .order-time{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    color:var(--gold);
+  }
+  .order-items{
+    list-style:none;
+    padding:0;
+    margin:0 0 10px;
+    border-top:1px dashed var(--line);
+    border-bottom:1px dashed var(--line);
+    padding:10px 0;
+  }
+  .order-items li{
+    display:flex;
+    justify-content:space-between;
+    font-size:14.5px;
+    padding:3px 0;
+  }
+  .order-items li b{color:var(--gold); font-family:'JetBrains Mono', monospace;}
+  .order-note{
+    font-size:12.5px;
+    color:var(--ink-dim);
+    font-style:italic;
+    margin-bottom:12px;
+  }
+  .order-actions{
+    display:flex;
+    gap:8px;
+  }
+  .order-actions button{
+    flex:1;
+    padding:10px;
+    border-radius:100px;
+    border:none;
+    font-family:'Inter', sans-serif;
+    font-weight:600;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .btn-preparing{
+    background:transparent;
+    border:1px solid var(--gold);
+    color:var(--gold);
+  }
+  .btn-preparing.active{
+    background:var(--gold);
+    color:var(--bg);
+  }
+  .btn-done{
+    background:var(--good);
+    color:#0d1f1a;
+  }
+  .empty{
+    text-align:center;
+    color:var(--ink-dim);
+    padding:60px 20px;
+    font-family:'JetBrains Mono', monospace;
+    font-size:13px;
+    grid-column:1/-1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Order Queue</h1>
+  <div class="status-pill"><span class="live-dot"></span>Live</div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-filter="active">Active</button>
+  <button class="tab" data-filter="done">Completed today</button>
+</div>
+
+<main id="ordersRoot">
+  <div class="empty">Waiting for orders…</div>
+</main>
+
+<!-- ============================================================= -->
+<!-- // Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyDetypgDOP_9dd1s0Ax_XW_5XoJfmqfY7k",
+  authDomain: "office-pantry-75b37.firebaseapp.com",
+  projectId: "office-pantry-75b37",
+  storageBucket: "office-pantry-75b37.firebasestorage.app",
+  messagingSenderId: "764456304820",
+  appId: "1:764456304820:web:af8e869d9e0afc873d57e1"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);                       -->
+<!-- ============================================================= -->
+<script>
+const firebaseConfig = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT",
+  storageBucket: "YOUR_PROJECT.appspot.com",
+  messagingSenderId: "YOUR_SENDER_ID",
+  appId: "YOUR_APP_ID"
+};
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+let currentFilter = 'active';
+let latestOrders = [];
+
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentFilter = tab.dataset.filter;
+    render();
+  });
+});
+
+// Real-time listener — updates instantly whenever a desk sends an order
+db.collection('orders')
+  .orderBy('createdAt', 'desc')
+  .limit(100)
+  .onSnapshot(snapshot => {
+    latestOrders = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+    render();
+  }, err => {
+    document.getElementById('ordersRoot').innerHTML =
+      `<div class="empty">Connection error — check Firebase config.<br>${err.message}</div>`;
+  });
+
+function timeAgo(ts){
+  if(!ts || !ts.toDate) return '';
+  const mins = Math.max(0, Math.round((Date.now() - ts.toDate().getTime()) / 60000));
+  return mins === 0 ? 'just now' : mins + ' min ago';
+}
+
+function render(){
+  const root = document.getElementById('ordersRoot');
+  const isDoneTab = currentFilter === 'done';
+
+  const filtered = latestOrders.filter(o => {
+    if(isDoneTab) return o.status === 'done';
+    return o.status === 'pending' || o.status === 'preparing';
+  });
+
+  if(filtered.length === 0){
+    root.innerHTML = `<div class="empty">${isDoneTab ? 'No completed orders yet.' : 'Waiting for orders…'}</div>`;
+    return;
+  }
+
+  root.innerHTML = filtered.map(o => `
+    <div class="order-card" data-id="${o.id}">
+      <div class="order-top">
+        <div class="desk-num">Desk ${o.desk}</div>
+        <div class="order-time">${timeAgo(o.createdAt)}</div>
+      </div>
+      <div class="order-id">#${o.id.slice(-4).toUpperCase()}</div>
+      <ul class="order-items">
+        ${(o.items || []).map(it => `<li><span>${it.name}</span><b>×${it.qty}</b></li>`).join('')}
+      </ul>
+      ${o.note ? `<div class="order-note">"${o.note}"</div>` : ''}
+      ${!isDoneTab ? `
+        <div class="order-actions">
+          <button class="btn-preparing ${o.status === 'preparing' ? 'active' : ''}" data-act="preparing" data-id="${o.id}">
+            ${o.status === 'preparing' ? 'Preparing…' : 'Start preparing'}
+          </button>
+          <button class="btn-done" data-act="done" data-id="${o.id}">Mark done</button>
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+document.getElementById('ordersRoot').addEventListener('click', async e => {
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const act = btn.dataset.act;
+  const newStatus = act === 'done' ? 'done' : (btn.classList.contains('active') ? 'pending' : 'preparing');
+  await db.collection('orders').doc(id).update({ status: newStatus });
+});
+</script>
+
+</body>
+</html>
